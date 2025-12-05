@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: fastapi_mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+      MONGO_INITDB_DATABASE: fastapi_db
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - app-network
+
+  fastapi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fastapi_app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      MONGODB_URL: mongodb://admin:password123@mongodb:27017
+      MONGODB_DB_NAME: fastapi_db
+      APP_NAME: FastAPI MongoDB App
+      DEBUG: "true"
+      PYTHONPATH: /code
+    depends_on:
+      - mongodb
+    volumes:
+      # Mount entire app directory for hot reload
+      - ./app:/code/app:delegated
+      # If you're on Mac, use 'delegated' for better performance
+    networks:
+      - app-network
+    # Override CMD to enable --reload
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+volumes:
+  mongodb_data:
+
+networks:
+  app-network:
